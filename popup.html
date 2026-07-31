@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BannerGen Filler</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <main class="panel">
+    <header class="header">
+      <div>
+        <p class="eyebrow">BannerGen</p>
+        <h1>Banner生成</h1>
+      </div>
+      <div class="header-actions">
+        <button id="refreshBanner" class="icon-button" type="button" title="リセット">↻</button>
+        <span id="tabBadge" class="badge">30 tabs</span>
+      </div>
+    </header>
+
+    <nav class="tabs" aria-label="Mode">
+      <button id="bannerMode" class="tab active" type="button">Banner生成</button>
+      <button id="predictMode" class="tab" type="button">予測をかける</button>
+      <button id="collectMode" class="tab" type="button">予測収集</button>
+    </nav>
+
+    <section id="bannerPanel">
+
+    <section id="uploadPanel" class="upload-card">
+      <label class="upload-box">
+        <input id="excelUpload" type="file" accept=".xlsx,.xls">
+        <span class="upload-title">Excelをアップロード</span>
+        <span class="upload-subtitle">依頼書から入力情報を読み取ります</span>
+      </label>
+      <p id="uploadStatus" class="status">Excelを選択してください。</p>
+    </section>
+
+    <section id="formPanel" hidden>
+    <label class="field full">
+      <span>クライアントモデルID <em>（任意）</em></span>
+      <small>クライアントモデル作成済みの場合のみ入力<br>（Slack DM の完了通知からコピー）</small>
+      <input id="tuningUrl" type="text" placeholder="未入力→ベースモデル使用">
+    </label>
+
+    <label class="field full">
+      <span>タブ数</span>
+      <select id="tabCount">
+        <option value="1">1</option>
+        <option value="5">5</option>
+        <option value="100">30タブ（100画像）</option>
+      </select>
+    </label>
+
+    <div class="grid">
+      <label class="field">
+        <span>社名</span>
+        <input id="companyName" type="text">
+      </label>
+      <label class="field">
+        <span>業種</span>
+        <input id="industry" type="text">
+      </label>
+    </div>
+
+    <label class="field full">
+      <span>事業内容</span>
+      <textarea id="business" rows="2"></textarea>
+    </label>
+
+    <div class="grid">
+      <label class="field">
+        <span>商品名</span>
+        <input id="productName" type="text">
+      </label>
+      <label class="field">
+        <span>セグメント</span>
+        <input id="segment" type="text">
+      </label>
+    </div>
+
+    <label class="field full">
+      <span>目的</span>
+      <select id="purpose">
+        <option>リード獲得（CV促進）</option>
+        <option>認知拡大</option>
+        <option>購買促進</option>
+      </select>
+    </label>
+
+    <section class="appeal-card">
+      <div class="appeal-head">
+        <span>訴求ポイント</span>
+        <small>入力済みの数だけ生成します</small>
+      </div>
+      <div class="appeal-grid">
+        <label class="field compact">
+          <span>❶</span>
+          <input id="appealPoint1" type="text">
+        </label>
+        <label class="field compact">
+          <span>❷ <em>任意</em></span>
+          <input id="appealPoint2" type="text">
+        </label>
+        <label class="field compact">
+          <span>❸ <em>任意</em></span>
+          <input id="appealPoint3" type="text">
+        </label>
+        <label class="field compact">
+          <span>❹ <em>任意</em></span>
+          <input id="appealPoint4" type="text">
+        </label>
+        <label class="field compact full">
+          <span>❺ <em>任意</em></span>
+          <input id="appealPoint5" type="text">
+        </label>
+      </div>
+    </section>
+
+    <label class="field full">
+      <span>CRコンセプト</span>
+      <textarea id="crConcept" rows="2"></textarea>
+    </label>
+
+    <label class="field full">
+      <span>共通の評価軸</span>
+      <textarea id="commonEvaluationAxes" rows="3"></textarea>
+    </label>
+
+    <div class="grid">
+      <label class="field">
+        <span>画像サイズ</span>
+        <select id="aspectRatioLabel">
+          <option>横長 (16:9)</option>
+          <option>縦長 (9:16)</option>
+          <option>正方形 (1:1)</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>フォーマット</span>
+        <select id="format">
+          <option>PNG</option>
+        </select>
+      </label>
+    </div>
+
+    <button id="run" class="primary" type="button">タブを作成して入力</button>
+    <section class="progress-card">
+      <div class="progress-row">
+        <span>タブ入力</span>
+        <strong id="tabProgress">0/0</strong>
+      </div>
+      <div class="bar"><span id="tabBar"></span></div>
+      <div class="progress-row">
+        <span>画像保存（内部）</span>
+        <strong id="downloadProgress">0</strong>
+      </div>
+      <p id="savePath" class="save-path">保存先: -</p>
+      <button id="openFolder" class="secondary" type="button">保存フォルダを開く</button>
+    </section>
+    <section class="log-card">
+      <div class="progress-row">
+        <span>ログ</span>
+        <button id="copyLogs" class="link-button" type="button">コピー</button>
+      </div>
+      <pre id="logOutput"></pre>
+    </section>
+    <p id="status" class="status">Generate will be clicked automatically.</p>
+    </section>
+    </section>
+
+    <section id="predictPanel" class="empty-panel" hidden>
+      <section id="predictRunsPanel">
+        <div class="predict-head">
+          <span>実行済みフォルダ</span>
+          <button id="refreshRuns" class="link-button" type="button">更新</button>
+        </div>
+        <div id="runList" class="run-list"></div>
+      </section>
+      <button id="backToRuns" class="secondary" type="button" hidden>実行済みフォルダに戻る</button>
+      <p id="selectedRun" class="selected-run" hidden></p>
+      <section id="predictUploadPanel" class="upload-card compact-upload" hidden>
+        <label class="upload-box">
+          <input id="predictExcelUpload" type="file" accept=".xlsx,.xls">
+          <span class="upload-title">Excelをアップロード</span>
+          <span class="upload-subtitle">予測用パラメータを読み取ります</span>
+        </label>
+        <p id="predictUploadStatus" class="status">Banner生成で読み取った内容も引き継ぎます。</p>
+      </section>
+      <section id="predictFormPanel" class="predict-form" hidden>
+        <div class="grid">
+          <label class="field">
+            <span>キャンペーンを選択</span>
+            <input id="predictCampaignStatus" type="text">
+          </label>
+          <label class="field">
+            <span>プラットフォーム</span>
+            <input id="predictPlatform" type="text">
+          </label>
+        </div>
+        <label class="field full">
+          <span>アドフォーマット</span>
+          <input id="predictAdFormat" type="text">
+        </label>
+        <label class="field full">
+          <span>クライアント</span>
+          <input id="predictClient" type="text">
+        </label>
+        <label class="field full">
+          <span>広告アカウント</span>
+          <input id="predictAdAccount" type="text">
+        </label>
+        <label class="field full">
+          <span>キャンペーン</span>
+          <input id="predictCampaign" type="text">
+        </label>
+        <label class="field full">
+          <span>広告グループ</span>
+          <input id="predictAdGroup" type="text">
+        </label>
+        <div class="grid">
+          <label class="field">
+            <span>画像サイズ(Googleのみ)</span>
+            <input id="predictGoogleImageSize" type="text">
+          </label>
+          <label class="field">
+            <span>KPI指標</span>
+            <input id="predictKpi" type="text">
+          </label>
+        </div>
+        <textarea id="predictResultNames" rows="3" hidden></textarea>
+        <button id="startPrediction" class="primary" type="button">予測を開始</button>
+      </section>
+    </section>
+
+    <section id="collectPanel" class="empty-panel" hidden>
+      <div class="predict-head">
+        <span>実行済みフォルダ</span>
+        <button id="refreshCollectRuns" class="link-button" type="button">更新</button>
+      </div>
+      <div id="collectRunList" class="run-list"></div>
+      <p id="collectStatus" class="status">予測済みの実行フォルダを選択してください。</p>
+    </section>
+  </main>
+  <script src="popup.js"></script>
+</body>
+</html>
